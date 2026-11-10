@@ -4,48 +4,32 @@ import { computed, nextTick, ref } from 'vue'
 import AppTabbar from '../components/AppTabbar.vue'
 import TaskCard from '../components/TaskCard.vue'
 import TaskForm from '../components/TaskForm.vue'
+import TaskListControls from '../components/TaskListControls.vue'
 
 import {
   taskState,
   addTask,
   updateTask,
+  deleteTask,
   setTaskStatus,
   setTaskPriority,
 } from '../store/tasks'
 
 import '../css/task-components.css'
 import '../css/task-form.css'
+import '../css/task-list.css'
 
+// Пошук, фільтри та сортування
+const searchText = ref('')
 const selectedStatus = ref('all')
 const selectedPriority = ref('all')
+const sortOrder = ref('newest')
 
+// Форма завдання
 const formVisible = ref(false)
 const editingId = ref(null)
 const formAnchor = ref(null)
 const feedback = ref('')
-
-const statusOptions = [
-  { value: 'all', label: 'Усі' },
-  { value: 'todo', label: 'Заплановано' },
-  { value: 'progress', label: 'У роботі' },
-  { value: 'done', label: 'Виконано' },
-]
-
-const priorityOptions = [
-  { value: 'all', label: 'Усі' },
-  { value: 'low', label: 'Низький' },
-  { value: 'medium', label: 'Середній' },
-  { value: 'high', label: 'Високий' },
-]
-
-const filteredTasks = computed(() =>
-  taskState.tasks.filter((task) => (
-    (selectedStatus.value === 'all' ||
-      task.status === selectedStatus.value) &&
-    (selectedPriority.value === 'all' ||
-      task.priority === selectedPriority.value)
-  ))
-)
 
 const editingTask = computed(() =>
   taskState.tasks.find(
@@ -53,14 +37,82 @@ const editingTask = computed(() =>
   ) ?? null
 )
 
-function handleStatusChange(payload) {
-  setTaskStatus(payload)
+// Пошук, комбінована фільтрація та сортування
+const visibleTasks = computed(() => {
+  const term = searchText.value
+    .trim()
+    .toLocaleLowerCase('uk-UA')
+
+  const priorityWeight = {
+    high: 3,
+    medium: 2,
+    low: 1,
+  }
+
+  const result = taskState.tasks.filter((task) => {
+    const text =
+      `${task.title} ${task.description ?? ''}`
+        .toLocaleLowerCase('uk-UA')
+
+    const matchesSearch =
+      !term || text.includes(term)
+
+    const matchesStatus =
+      selectedStatus.value === 'all' ||
+      task.status === selectedStatus.value
+
+    const matchesPriority =
+      selectedPriority.value === 'all' ||
+      task.priority === selectedPriority.value
+
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesPriority
+    )
+  })
+
+  // Сортуємо результат filter(), а не вихідний масив
+  return result.sort((a, b) => {
+    if (sortOrder.value === 'title') {
+      return (
+        a.title.localeCompare(b.title, 'uk-UA') ||
+        a.id - b.id
+      )
+    }
+
+    if (sortOrder.value === 'priority') {
+      return (
+        priorityWeight[b.priority] -
+          priorityWeight[a.priority] ||
+        b.id - a.id
+      )
+    }
+
+    if (sortOrder.value === 'dueDate') {
+      const first = a.dueDate || '9999-12-31'
+      const second = b.dueDate || '9999-12-31'
+
+      return (
+        first.localeCompare(second) ||
+        b.id - a.id
+      )
+    }
+
+    // Спочатку нові
+    return b.id - a.id
+  })
+})
+
+// Скидання пошуку та фільтрів
+function resetFilters() {
+  searchText.value = ''
+  selectedStatus.value = 'all'
+  selectedPriority.value = 'all'
+  sortOrder.value = 'newest'
 }
 
-function handlePriorityChange(payload) {
-  setTaskPriority(payload)
-}
-
+// Прокручування до форми
 async function scrollToForm() {
   await nextTick()
 
@@ -70,6 +122,7 @@ async function scrollToForm() {
   })
 }
 
+// Створення завдання
 async function createTask() {
   editingId.value = null
   formVisible.value = true
@@ -78,26 +131,29 @@ async function createTask() {
   await scrollToForm()
 }
 
+// Редагування завдання
 async function editTask(id) {
-  editingId.value = id
+  editingId.value = Number(id)
   formVisible.value = true
   feedback.value = ''
 
   await scrollToForm()
 }
 
+// Закриття форми
 function cancelForm() {
   formVisible.value = false
   editingId.value = null
 }
 
+// Збереження завдання
 function saveTask(data) {
   const isEditing = editingId.value !== null
 
   const saved = isEditing
     ? updateTask({
-        id: editingId.value,
         ...data,
+        id: editingId.value,
       })
     : addTask(data)
 
@@ -108,13 +164,37 @@ function saveTask(data) {
   }
 
   feedback.value = isEditing
-    ? `Завдання «${saved.title}» оновлено.`
-    : `Завдання «${saved.title}» створено.`
+    ? 'Завдання успішно оновлено.'
+    : 'Нове завдання успішно створено.'
 
   cancelForm()
+  resetFilters()
+}
 
-  selectedStatus.value = 'all'
-  selectedPriority.value = 'all'
+// Видалення з підтвердженням
+function handleDelete(id) {
+  const task = taskState.tasks.find(
+    (item) => item.id === Number(id)
+  )
+
+  if (!task) return
+
+  const confirmed = window.confirm(
+    `Видалити завдання «${task.title}»?`
+  )
+
+  if (!confirmed) return
+
+  const deleted = deleteTask(id)
+
+  if (deleted) {
+    feedback.value =
+      `Завдання «${task.title}» видалено.`
+
+    if (editingId.value === Number(id)) {
+      cancelForm()
+    }
+  }
 }
 </script>
 
@@ -123,26 +203,29 @@ function saveTask(data) {
     <f7-navbar title="Мої завдання" />
 
     <div class="tf3-container">
+      <!-- Заголовок -->
       <section class="tf3-hero">
         <div class="tf3-eyebrow">
           TASKFLOW / TASK MANAGER
         </div>
 
-        <h1>Мої завдання</h1>
+        <h1>Керування завданнями</h1>
 
         <p>
-          Керуйте завданнями, статусами та пріоритетами.
+          Створюйте, редагуйте, знаходьте,
+          сортуйте та видаляйте завдання.
         </p>
 
         <button
           type="button"
-          class="tf4-new-task"
+          class="tf5-btn tf5-btn--primary tf5-new"
           @click="createTask"
         >
           + Додати завдання
         </button>
       </section>
 
+      <!-- Повідомлення -->
       <p
         v-if="feedback"
         class="tf4-feedback"
@@ -151,6 +234,7 @@ function saveTask(data) {
         {{ feedback }}
       </p>
 
+      <!-- Форма створення / редагування -->
       <section
         v-if="formVisible"
         ref="formAnchor"
@@ -164,81 +248,65 @@ function saveTask(data) {
         />
       </section>
 
-      <section class="tf3-filters">
-        <div class="tf3-filter-group">
-          <div class="tf3-filter-title">
-            Фільтр за статусом
-          </div>
+      <!-- Новий компонент з методички -->
+      <TaskListControls
+        v-model:search="searchText"
+        v-model:status="selectedStatus"
+        v-model:priority="selectedPriority"
+        v-model:sort="sortOrder"
+        @reset="resetFilters"
+      />
 
-          <div class="tf3-filter-buttons">
-            <button
-              v-for="option in statusOptions"
-              :key="option.value"
-              type="button"
-              class="tf3-filter-button"
-              :class="{
-                'is-active': selectedStatus === option.value
-              }"
-              :aria-pressed="selectedStatus === option.value"
-              @click="selectedStatus = option.value"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-        </div>
-
-        <div class="tf3-filter-group">
-          <div class="tf3-filter-title">
-            Фільтр за пріоритетом
-          </div>
-
-          <div class="tf3-filter-buttons">
-            <button
-              v-for="option in priorityOptions"
-              :key="option.value"
-              type="button"
-              class="tf3-filter-button"
-              :class="{
-                'is-active': selectedPriority === option.value
-              }"
-              :aria-pressed="selectedPriority === option.value"
-              @click="selectedPriority = option.value"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-        </div>
-      </section>
-
+      <!-- Список завдань -->
       <section class="tf3-section">
         <div class="tf3-section-heading">
           <div>
-            <div class="tf3-eyebrow">TASK LIST</div>
+            <div class="tf3-eyebrow">
+              TASK LIST
+            </div>
+
             <h2>Список завдань</h2>
           </div>
 
           <div class="tf3-counter">
-            Знайдено: {{ filteredTasks.length }}
+            Показано:
+            {{ visibleTasks.length }}
+            із
+            {{ taskState.tasks.length }}
           </div>
         </div>
 
+        <!-- Картки завдань -->
         <div
-          v-if="filteredTasks.length"
+          v-if="visibleTasks.length"
           class="tf3-task-grid"
         >
           <TaskCard
-            v-for="task in filteredTasks"
+            v-for="task in visibleTasks"
             :key="task.id"
             :task="task"
             :editable="true"
-            @status-change="handleStatusChange"
-            @priority-change="handlePriorityChange"
+            @status-change="setTaskStatus"
+            @priority-change="setTaskPriority"
             @edit="editTask"
+            @delete="handleDelete"
           />
         </div>
 
-        <div v-else class="tf3-empty">
-          За обраними фільтрами завдань не знайдено.
+        <!-- Немає результатів -->
+        <div v-else class="tf5-empty">
+          <p>
+            За поточними умовами завдань
+            не знайдено.
+          </p>
+
+          <button
+            type="button"
+            class="tf5-btn"
+            @click="resetFilters"
+          >
+            Показати всі завдання
+          </button>
         </div>
       </section>
     </div>

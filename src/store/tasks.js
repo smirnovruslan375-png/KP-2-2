@@ -8,111 +8,86 @@ export const taskState = reactive({
   tasks: initialTasks.map((task) => ({ ...task })),
 })
 
-function validDate(value) {
-  if (
-    typeof value !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value)
-  ) {
-    return false
-  }
-
-  const date = new Date(`${value}T12:00:00`)
-
-  if (Number.isNaN(date.getTime())) {
-    return false
-  }
-
-  const normalizedDate =
-    `${date.getFullYear()}-` +
-    `${String(date.getMonth() + 1).padStart(2, '0')}-` +
-    `${String(date.getDate()).padStart(2, '0')}`
-
-  return normalizedDate === value
+function findTask(id) {
+  return taskState.tasks.find((task) => task.id === Number(id))
 }
 
-function normalizeTaskData(data) {
-  if (!data || typeof data !== 'object') return null
-
-  const title =
-    typeof data.title === 'string' ? data.title.trim() : ''
-
-  const description =
-    typeof data.description === 'string'
-      ? data.description.trim()
-      : ''
-
-  if (title.length < 3 || title.length > 80) return null
-  if (description.length > 300) return null
-  if (!allowedStatuses.includes(data.status)) return null
-  if (!allowedPriorities.includes(data.priority)) return null
-  if (!validDate(data.dueDate)) return null
-
+function normalizeValues(values) {
   return {
-    title,
-    description,
-    status: data.status,
-    priority: data.priority,
-    dueDate: data.dueDate,
+    title: String(values.title ?? '').trim(),
+    description: String(values.description ?? '').trim(),
+    status: allowedStatuses.includes(values.status)
+      ? values.status
+      : 'todo',
+    priority: allowedPriorities.includes(values.priority)
+      ? values.priority
+      : 'medium',
+    dueDate: values.dueDate || '',
   }
 }
 
-export function addTask(data) {
-  const normalized = normalizeTaskData(data)
+export function addTask(values) {
+  const taskValues = normalizeValues(values)
 
-  if (!normalized) return null
+  if (!taskValues.title) return false
 
   const nextId =
-    taskState.tasks.reduce(
-      (maxId, task) => Math.max(maxId, task.id),
-      0
-    ) + 1
+    Math.max(0, ...taskState.tasks.map((task) => task.id)) + 1
 
-  const newTask = {
+  taskState.tasks.unshift({
     id: nextId,
-    ...normalized,
-  }
+    ...taskValues,
+  })
 
-  taskState.tasks.push(newTask)
-
-  return newTask
+  return true
 }
 
-export function updateTask({ id, ...data }) {
-  const normalized = normalizeTaskData(data)
+export function updateTask(values) {
+  const task = findTask(values.id)
 
-  if (!normalized) return null
+  if (!task) return false
 
-  const task = taskState.tasks.find(
-    (item) => item.id === id
-  )
+  const taskValues = normalizeValues(values)
 
-  if (!task) return null
+  if (!taskValues.title) return false
 
-  Object.assign(task, normalized)
+  Object.assign(task, taskValues)
 
-  return task
+  return true
 }
 
 export function setTaskStatus({ id, status }) {
-  if (!allowedStatuses.includes(status)) return
+  if (!allowedStatuses.includes(status)) return false
 
-  const task = taskState.tasks.find(
-    (item) => item.id === id
-  )
+  const task = findTask(id)
 
-  if (task) {
-    task.status = status
-  }
+  if (!task) return false
+
+  task.status = status
+
+  return true
 }
 
 export function setTaskPriority({ id, priority }) {
-  if (!allowedPriorities.includes(priority)) return
+  if (!allowedPriorities.includes(priority)) return false
 
-  const task = taskState.tasks.find(
-    (item) => item.id === id
+  const task = findTask(id)
+
+  if (!task) return false
+
+  task.priority = priority
+
+  return true
+}
+
+export function deleteTask(id) {
+  const index = taskState.tasks.findIndex(
+    (task) => task.id === Number(id)
   )
 
-  if (task) {
-    task.priority = priority
-  }
+  if (index === -1) return false
+
+  taskState.tasks.splice(index, 1)
+
+  return true
 }

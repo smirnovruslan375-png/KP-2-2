@@ -4,33 +4,32 @@ import StatusBadge from './StatusBadge.vue'
 import PriorityBadge from './PriorityBadge.vue'
 
 const props = defineProps({
-  task: {
-    type: Object,
-    required: true,
-  },
-  editable: {
-    type: Boolean,
-    default: false,
-  },
+  task: { type: Object, required: true },
 })
 
 const emit = defineEmits([
   'status-change',
   'priority-change',
   'edit',
+  'delete',
 ])
 
 const statusSequence = ['todo', 'progress', 'done']
 const prioritySequence = ['low', 'medium', 'high']
 
-const statusActionText = computed(() => ({
-  todo: 'Взяти в роботу',
-  progress: 'Завершити',
-  done: 'Повернути в план',
-})[props.task.status] || 'Змінити статус')
+const statusActionText = computed(
+  () =>
+    ({
+      todo: 'Взяти в роботу',
+      progress: 'Завершити',
+      done: 'Повернути в план',
+    })[props.task.status] || 'Змінити статус'
+)
 
 const formattedDate = computed(() => {
-  if (!props.task.dueDate) return 'Без терміну'
+  if (!props.task.dueDate) {
+    return 'Без терміну'
+  }
 
   const date = new Date(`${props.task.dueDate}T12:00:00`)
 
@@ -46,24 +45,30 @@ const formattedDate = computed(() => {
 })
 
 function changeStatus() {
-  const index = statusSequence.indexOf(props.task.status)
+  const currentIndex = statusSequence.indexOf(
+    props.task.status
+  )
 
   emit('status-change', {
     id: props.task.id,
-    status: statusSequence[
-      (index + 1) % statusSequence.length
-    ],
+    status:
+      statusSequence[
+        (currentIndex + 1) % statusSequence.length
+      ],
   })
 }
 
 function changePriority() {
-  const index = prioritySequence.indexOf(props.task.priority)
+  const currentIndex = prioritySequence.indexOf(
+    props.task.priority
+  )
 
   emit('priority-change', {
     id: props.task.id,
-    priority: prioritySequence[
-      (index + 1) % prioritySequence.length
-    ],
+    priority:
+      prioritySequence[
+        (currentIndex + 1) % prioritySequence.length
+      ],
   })
 }
 </script>
@@ -80,12 +85,15 @@ function changePriority() {
       </div>
 
       <p class="tf3-card-description">
-        {{ task.description }}
+        {{ task.description || 'Без опису' }}
       </p>
 
       <div class="tf3-card-meta">
         <div class="tf3-meta-item">
-          <span class="tf3-meta-label">Пріоритет:</span>
+          <span class="tf3-meta-label">
+            Пріоритет:
+          </span>
+
           <PriorityBadge :priority="task.priority" />
         </div>
 
@@ -94,7 +102,7 @@ function changePriority() {
         </div>
       </div>
 
-      <div class="tf3-card-actions">
+      <div class="tf3-card-actions tf5-card-actions">
         <button
           type="button"
           class="tf3-action tf3-action--primary"
@@ -108,16 +116,23 @@ function changePriority() {
           class="tf3-action"
           @click="changePriority"
         >
-          Змінити пріоритет
+          Пріоритет
         </button>
 
         <button
-          v-if="editable"
           type="button"
           class="tf3-action"
           @click="emit('edit', task.id)"
         >
           Редагувати
+        </button>
+
+        <button
+          type="button"
+          class="tf3-action tf5-danger"
+          @click="emit('delete', task.id)"
+        >
+          Видалити
         </button>
       </div>
     </f7-card-content>
