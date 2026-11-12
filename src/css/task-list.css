@@ -28,7 +28,8 @@
 }
 
 .tf5-form label,
-.tf5-controls-grid label {
+.tf5-controls-grid label,
+.tf6-project-form label {
   display: grid;
   gap: 7px;
   color: #42546b;
@@ -40,7 +41,8 @@
 .tf5-form textarea,
 .tf5-form select,
 .tf5-controls-grid input,
-.tf5-controls-grid select {
+.tf5-controls-grid select,
+.tf6-project-form input {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -54,16 +56,14 @@
   font: inherit;
   outline-offset: 2px;
   color-scheme: light;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
 }
 
 .tf5-form input:focus,
 .tf5-form textarea:focus,
 .tf5-form select:focus,
 .tf5-controls-grid input:focus,
-.tf5-controls-grid select:focus {
+.tf5-controls-grid select:focus,
+.tf6-project-form input:focus {
   border-color: #168fbd;
   outline: none;
   box-shadow: 0 0 0 3px rgba(22, 143, 189, 0.12);
@@ -97,9 +97,6 @@
   cursor: pointer;
   font-weight: 600;
   font-size: 13px;
-  transition:
-    background 0.2s,
-    transform 0.2s;
 }
 
 .tf5-btn--primary {
@@ -110,7 +107,6 @@
 
 .tf5-btn:hover {
   filter: brightness(0.97);
-  transform: translateY(-1px);
 }
 
 .tf5-btn--primary:hover {
@@ -136,10 +132,6 @@
   background: #fff1f3 !important;
 }
 
-.tf5-danger:hover {
-  background: #ffe2e7 !important;
-}
-
 .tf5-empty {
   padding: 26px;
   border: 1px dashed #bdcfe1;
@@ -157,9 +149,72 @@
   margin-top: 14px;
 }
 
+/* Блок проєктів — КП 2-9 */
+
+.tf6-project-panel {
+  margin-top: 22px;
+}
+
+.tf6-project-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.tf6-project-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid #cbdff1;
+  border-radius: 999px;
+  background: #eff7ff;
+  color: #245077;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tf6-project-pill strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #168fbd;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.tf6-project-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.tf6-project-form .tf5-btn {
+  min-height: 42px;
+}
+
+.tf6-form-anchor {
+  scroll-margin-top: 90px;
+}
+
+.tf6-form-anchor > .tf5-panel {
+  margin-top: 22px;
+}
+
+.tf6-project-panel .tf5-error {
+  margin-top: 14px;
+}
+
 @media (max-width: 680px) {
   .tf5-form-grid,
-  .tf5-controls-grid {
+  .tf5-controls-grid,
+  .tf6-project-form {
     grid-template-columns: 1fr;
   }
 
@@ -171,7 +226,11 @@
     grid-column: auto;
   }
 
-  .tf5-card-actions {
-    gap: 8px;
+  .tf6-project-form .tf5-btn {
+    width: 100%;
+  }
+
+  .tf6-project-pill {
+    max-width: 100%;
   }
 }

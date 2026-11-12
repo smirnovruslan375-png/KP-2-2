@@ -1,93 +1,193 @@
-import { reactive } from 'vue'
+import { defineStore } from 'pinia'
 import initialTasks from '../data/tasks'
+import { useProjectsStore } from './projects'
 
 const allowedStatuses = ['todo', 'progress', 'done']
 const allowedPriorities = ['low', 'medium', 'high']
 
-export const taskState = reactive({
-  tasks: initialTasks.map((task) => ({ ...task })),
-})
+function normalizeValues(values, projects) {
+  const requestedProject = String(values.projectId ?? 'general')
 
-function findTask(id) {
-  return taskState.tasks.find((task) => task.id === Number(id))
-}
+  const projectId = projects.some(
+    (project) => project.id === requestedProject
+  ) ? requestedProject : 'general'
 
-function normalizeValues(values) {
   return {
     title: String(values.title ?? '').trim(),
     description: String(values.description ?? '').trim(),
     status: allowedStatuses.includes(values.status)
-      ? values.status
-      : 'todo',
+      ? values.status : 'todo',
     priority: allowedPriorities.includes(values.priority)
-      ? values.priority
-      : 'medium',
-    dueDate: values.dueDate || '',
+      ? values.priority : 'medium',
+    dueDate: String(values.dueDate ?? ''),
+    projectId,
   }
 }
 
-export function addTask(values) {
-  const taskValues = normalizeValues(values)
-
-  if (!taskValues.title) return false
-
-  const nextId =
-    Math.max(0, ...taskState.tasks.map((task) => task.id)) + 1
-
-  taskState.tasks.unshift({
-    id: nextId,
-    ...taskValues,
-  })
-
-  return true
+function isValidTask(values) {
+  return values.title.length >= 3 &&
+    values.title.length <= 80 &&
+    values.description.length <= 500 &&
+    (!values.dueDate ||
+      /^\d{4}-\d{2}-\d{2}$/.test(values.dueDate))
 }
 
-export function updateTask(values) {
-  const task = findTask(values.id)
+export const useTasksStore = defineStore('tasks', {
+  state: () => ({
+    tasks: initialTasks.map((task) => ({
+      ...task,
+      projectId: task.projectId ?? 'general',
+    })),
 
-  if (!task) return false
+    searchText: '',
+    selectedStatus: 'all',
+    selectedPriority: 'all',
+    selectedProject: 'all',
+    sortOrder: 'newest',
+  }),
 
-  const taskValues = normalizeValues(values)
+  getters: {
+    totalTasks: (state) => state.tasks.length,
 
-  if (!taskValues.title) return false
+    completedTasks: (state) =>
+      state.tasks.filter((task) => task.status === 'done').length,
 
-  Object.assign(task, taskValues)
+    progressTasks: (state) =>
+      state.tasks.filter((task) => task.status === 'progress').length,
 
-  return true
-}
+    activeTasks: (state) => {
+      const rank = { high: 3, medium: 2, low: 1 }
 
-export function setTaskStatus({ id, status }) {
-  if (!allowedStatuses.includes(status)) return false
+      return state.tasks
+        .filter((task) => task.status !== 'done')
+        .sort((a, b) =>
+          rank[b.priority] - rank[a.priority] || b.id - a.id
+        )
+        .slice(0, 3)
+    },
 
-  const task = findTask(id)
+    visibleTasks: (state) => {
+      const term = state.searchText
+        .trim()
+        .toLocaleLowerCase('uk-UA')
 
-  if (!task) return false
+      const rank = { high: 3, medium: 2, low: 1 }
 
-  task.status = status
+      const filtered = state.tasks.filter((task) => {
+        const text = `${task.title} ${task.description ?? ''}`
+          .toLocaleLowerCase('uk-UA')
 
-  return true
-}
+        return (
+          (!term || text.includes(term)) &&
+          (state.selectedStatus === 'all' ||
+            task.status === state.selectedStatus) &&
+          (state.selectedPriority === 'all' ||
+            task.priority === state.selectedPriority) &&
+          (state.selectedProject === 'all' ||
+            task.projectId === state.selectedProject)
+        )
+      })
 
-export function setTaskPriority({ id, priority }) {
-  if (!allowedPriorities.includes(priority)) return false
+      return filtered.sort((a, b) => {
+        if (state.sortOrder === 'title') {
+          return a.title.localeCompare(b.title, 'uk-UA') ||
+            a.id - b.id
+        }
 
-  const task = findTask(id)
+        if (state.sortOrder === 'priority') {
+          return rank[b.priority] - rank[a.priority] ||
+            b.id - a.id
+        }
 
-  if (!task) return false
+        if (state.sortOrder === 'dueDate') {
+          return (a.dueDate || '9999-12-31').localeCompare(
+            b.dueDate || '9999-12-31'
+          ) || b.id - a.id
+        }
 
-  task.priority = priority
+        return b.id - a.id
+      })
+    },
+  },
 
-  return true
-}
+  actions: {
+    addTask(values) {
+      const projectStore = useProjectsStore()
+      const normalized = normalizeValues(
+        values, projectStore.projects
+      )
 
-export function deleteTask(id) {
-  const index = taskState.tasks.findIndex(
-    (task) => task.id === Number(id)
-  )
+      if (!isValidTask(normalized)) return false
 
-  if (index === -1) return false
+      const nextId = Math.max(
+        0, ...this.tasks.map((task) => task.id)
+      ) + 1
 
-  taskState.tasks.splice(index, 1)
+      this.tasks.unshift({ id: nextId, ...normalized })
+      return true
+    },
 
-  return true
-}
+    updateTask(values) {
+      const task = this.tasks.find(
+        (item) => item.id === Number(values.id)
+      )
+
+      if (!task) return false
+
+      const projectStore = useProjectsStore()
+      const normalized = normalizeValues(
+        values, projectStore.projects
+      )
+
+      if (!isValidTask(normalized)) return false
+
+      Object.assign(task, normalized)
+      return true
+    },
+
+    deleteTask(id) {
+      const index = this.tasks.findIndex(
+        (task) => task.id === Number(id)
+      )
+
+      if (index === -1) return false
+
+      this.tasks.splice(index, 1)
+      return true
+    },
+
+    setTaskStatus({ id, status }) {
+      if (!allowedStatuses.includes(status)) return false
+
+      const task = this.tasks.find(
+        (item) => item.id === Number(id)
+      )
+
+      if (!task) return false
+
+      task.status = status
+      return true
+    },
+
+    setTaskPriority({ id, priority }) {
+      if (!allowedPriorities.includes(priority)) return false
+
+      const task = this.tasks.find(
+        (item) => item.id === Number(id)
+      )
+
+      if (!task) return false
+
+      task.priority = priority
+      return true
+    },
+
+    resetFilters() {
+      this.searchText = ''
+      this.selectedStatus = 'all'
+      this.selectedPriority = 'all'
+      this.selectedProject = 'all'
+      this.sortOrder = 'newest'
+    },
+  },
+})

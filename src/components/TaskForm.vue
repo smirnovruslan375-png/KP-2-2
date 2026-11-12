@@ -3,6 +3,7 @@ import { reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   task: { type: Object, default: null },
+  projects: { type: Array, required: true },
 })
 
 const emit = defineEmits(['save', 'cancel'])
@@ -13,6 +14,7 @@ const form = reactive({
   status: 'todo',
   priority: 'medium',
   dueDate: '',
+  projectId: 'general',
 })
 
 const error = ref('')
@@ -25,6 +27,7 @@ watch(
     form.status = task?.status ?? 'todo'
     form.priority = task?.priority ?? 'medium'
     form.dueDate = task?.dueDate ?? ''
+    form.projectId = task?.projectId ?? 'general'
     error.value = ''
   },
   { immediate: true }
@@ -44,11 +47,15 @@ function submit() {
     return
   }
 
-  if (
-    form.dueDate &&
-    !/^\d{4}-\d{2}-\d{2}$/.test(form.dueDate)
-  ) {
+  if (form.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.dueDate)) {
     error.value = 'Дата повинна мати коректний формат.'
+    return
+  }
+
+  if (!props.projects.some(
+    (project) => project.id === form.projectId
+  )) {
+    error.value = 'Оберіть проєкт зі списку.'
     return
   }
 
@@ -61,20 +68,18 @@ function submit() {
     status: form.status,
     priority: form.priority,
     dueDate: form.dueDate,
+    projectId: form.projectId,
   })
 }
 </script>
 
 <template>
   <section class="tf5-panel" aria-label="Форма завдання">
-    <h2>
-      {{ task ? 'Редагування завдання' : 'Нове завдання' }}
-    </h2>
+    <h2>{{ task ? 'Редагування завдання' : 'Нове завдання' }}</h2>
 
     <form class="tf5-form" @submit.prevent="submit">
       <label>
         Назва завдання *
-
         <input
           v-model="form.title"
           type="text"
@@ -85,7 +90,6 @@ function submit() {
 
       <label>
         Опис
-
         <textarea
           v-model="form.description"
           rows="3"
@@ -97,7 +101,6 @@ function submit() {
       <div class="tf5-form-grid">
         <label>
           Статус
-
           <select v-model="form.status">
             <option value="todo">Заплановано</option>
             <option value="progress">У роботі</option>
@@ -107,7 +110,6 @@ function submit() {
 
         <label>
           Пріоритет
-
           <select v-model="form.priority">
             <option value="low">Низький</option>
             <option value="medium">Середній</option>
@@ -116,28 +118,32 @@ function submit() {
         </label>
       </div>
 
-      <label>
-        Термін виконання
+      <div class="tf5-form-grid">
+        <label>
+          Проєкт
+          <select v-model="form.projectId">
+            <option
+              v-for="project in projects"
+              :key="project.id"
+              :value="project.id"
+            >
+              {{ project.title }}
+            </option>
+          </select>
+        </label>
 
-        <input
-          v-model="form.dueDate"
-          type="date"
-        />
-      </label>
+        <label>
+          Термін виконання
+          <input v-model="form.dueDate" type="date" />
+        </label>
+      </div>
 
-      <p
-        v-if="error"
-        class="tf5-error"
-        role="alert"
-      >
+      <p v-if="error" class="tf5-error" role="alert">
         {{ error }}
       </p>
 
       <div class="tf5-actions">
-        <button
-          type="submit"
-          class="tf5-btn tf5-btn--primary"
-        >
+        <button type="submit" class="tf5-btn tf5-btn--primary">
           {{ task ? 'Зберегти зміни' : 'Створити завдання' }}
         </button>
 

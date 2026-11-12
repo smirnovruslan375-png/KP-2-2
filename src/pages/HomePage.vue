@@ -1,48 +1,27 @@
 <script setup>
-import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
 import AppTabbar from '../components/AppTabbar.vue'
 import TaskCard from '../components/TaskCard.vue'
-import {
-  taskState,
-  setTaskStatus,
-  setTaskPriority,
-} from '../store/tasks'
+import { useTasksStore } from '../store/tasks'
+import { useProjectsStore } from '../store/projects'
 
 import '../css/task-components.css'
+import '../css/task-list.css'
 
-const totalTasks = computed(() => taskState.tasks.length)
+const taskStore = useTasksStore()
+const projectStore = useProjectsStore()
 
-const completedTasks = computed(() =>
-  taskState.tasks.filter(
-    (task) => task.status === 'done'
-  ).length
-)
+const {
+  totalTasks,
+  completedTasks,
+  progressTasks,
+  activeTasks,
+} = storeToRefs(taskStore)
 
-const progressTasks = computed(() =>
-  taskState.tasks.filter(
-    (task) => task.status === 'progress'
-  ).length
-)
+const { projectCount } = storeToRefs(projectStore)
 
-const activeTasks = computed(() => {
-  const order = {
-    high: 0,
-    medium: 1,
-    low: 2,
-  }
-
-  return taskState.tasks
-    .filter((task) => task.status !== 'done')
-    .sort((a, b) => order[a.priority] - order[b.priority])
-    .slice(0, 3)
-})
-
-function handleStatusChange(payload) {
-  setTaskStatus(payload)
-}
-
-function handlePriorityChange(payload) {
-  setTaskPriority(payload)
+function projectTitleFor(task) {
+  return projectStore.projectTitle(task.projectId)
 }
 </script>
 
@@ -65,7 +44,8 @@ function handlePriorityChange(payload) {
         <h1>Панель керування</h1>
 
         <p>
-          Контролюйте виконання завдань та їхні пріоритети.
+          Контролюйте виконання завдань і пріоритети.
+          Проєктів: {{ projectCount }}.
         </p>
       </section>
 
@@ -114,8 +94,10 @@ function handlePriorityChange(payload) {
             v-for="task in activeTasks"
             :key="task.id"
             :task="task"
-            @status-change="handleStatusChange"
-            @priority-change="handlePriorityChange"
+            :project-title="projectTitleFor(task)"
+            :show-management-actions="false"
+            @status-change="taskStore.setTaskStatus"
+            @priority-change="taskStore.setTaskPriority"
           />
         </div>
 
