@@ -1,0 +1,53 @@
+.tf7-persistence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 18px 0;
+  padding: 13px 16px;
+  border: 1px solid #c7d7e7;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #24415d;
+  font-size: 14px;
+}
+
+.tf7-persistence strong {
+  color: #163b61;
+}
+
+.tf7-persistence span {
+  flex: 1 1 240px;
+}
+
+.tf7-persistence--saved {
+  border-color: #79c8af;
+  background: #effbf5;
+}
+
+.tf7-persistence--saving {
+  border-color: #e4c574;
+  background: #fff9e9;
+}
+
+.tf7-persistence--loading {
+  border-color: #98b7db;
+  background: #f0f6ff;
+}
+
+.tf7-persistence--error {
+  border-color: #dc8b96;
+  background: #fff1f3;
+  color: #a52839;
+}
+
+@media (max-width: 680px) {
+  .tf7-persistence {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tf7-persistence span {
+    flex-basis: auto;
+  }
+}

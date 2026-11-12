@@ -1,36 +1,44 @@
-import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { VitePWA } from 'vite-plugin-pwa'
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue(), VitePWA({
-    registerType: 'prompt',
-    injectRegister: false,
+  plugins: [
+    vue(),
 
-    pwaAssets: {
-      disabled: false,
-      config: true,
-    },
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
 
-    manifest: {
-      name: 'my-app',
-      short_name: 'my-app',
-      description: 'my-app',
-      theme_color: '#ffffff',
-    },
+      pwaAssets: {
+        disabled: false,
+        config: true,
+      },
 
-    workbox: {
-      globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-      cleanupOutdatedCaches: true,
-      clientsClaim: true,
-    },
+      manifest: {
+        name: 'TaskFlow — Менеджер завдань',
+        short_name: 'TaskFlow',
+        description: 'PWA-застосунок для керування завданнями',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
+        display: 'standalone',
+        start_url: '/',
+        scope: '/',
+      },
 
-    devOptions: {
-      enabled: false,
-      navigateFallback: 'index.html',
-      suppressWarnings: true,
-      type: 'module',
-    },
-  })],
+      workbox: {
+        globPatterns: [
+  '**/*.{js,css,html,svg,png,ico,woff,woff2,ttf}',
+],
+        navigateFallback: '/index.html',
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+      },
+
+      devOptions: {
+        enabled: false,
+      },
+    }),
+  ],
 })

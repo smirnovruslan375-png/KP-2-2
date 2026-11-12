@@ -13,6 +13,13 @@ import { useProjectsStore } from '../store/projects'
 import '../css/task-components.css'
 import '../css/task-list.css'
 
+import {
+  persistenceState,
+  retrySave,
+} from '../services/persistence'
+
+import '../css/persistence.css'
+
 const taskStore = useTasksStore()
 const projectStore = useProjectsStore()
 
@@ -133,6 +140,24 @@ function createProject() {
   selectedProject.value = project.id
   feedback.value = `Проєкт «${project.title}» створено.`
 }
+
+const saveMessage = computed(() => {
+  if (persistenceState.status === 'loading') {
+    return 'Завантаження локальних даних…'
+  }
+
+  if (persistenceState.status === 'saving') {
+    return 'Збереження змін у IndexedDB…'
+  }
+
+  if (persistenceState.status === 'saved') {
+    return 'Усі зміни збережено в цьому браузері.'
+  }
+
+  return persistenceState.error ||
+    'Помилка локального збереження.'
+})
+
 </script>
 
 <template>
@@ -159,6 +184,25 @@ function createProject() {
         >
           + Додати завдання
         </button>
+        <section
+  class="tf7-persistence"
+  :class="`tf7-persistence--${persistenceState.status}`"
+  role="status"
+  aria-live="polite"
+>
+  <strong>Локальне збереження</strong>
+
+  <span>{{ saveMessage }}</span>
+
+  <button
+    v-if="persistenceState.canRetry"
+    type="button"
+    class="tf5-btn"
+    @click="retrySave"
+  >
+    Повторити збереження
+  </button>
+</section>
       </section>
 
       <p
