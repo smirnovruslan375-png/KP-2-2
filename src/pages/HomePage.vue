@@ -47,6 +47,14 @@ function projectTitleFor(task) {
           Контролюйте виконання завдань і пріоритети.
           Проєктів: {{ projectCount }}.
         </p>
+
+        <f7-button
+          fill
+          href="/server-data/"
+          style="margin-top: 16px"
+        >
+          Серверні дані (D1)
+        </f7-button>
       </section>
 
       <section class="tf3-stat-grid">
